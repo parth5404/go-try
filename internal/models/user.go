@@ -19,3 +19,8 @@ type LoginRequest struct {
 	Password string `json:"password"`
 	Role     Role   `json:"role"`
 }
+
+type Payload struct {
+	Before interface{} `json:"before,omitempty"`
+	After  interface{} `json:"after,omitempty"`
+}

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crud-auth-go/internal/models"
 	"crud-auth-go/internal/repository"
 	"log"
@@ -19,8 +20,8 @@ func NewAuthService(repo *repository.UserRepo) *Auth {
 	}
 }
 
-func (am *Auth) SignUp(req models.User) error {
-	err := am.userRepo.SaveUser(req)
+func (am *Auth) SignUp(ctx context.Context, req models.User) error {
+	err := am.userRepo.SaveUser(ctx, req)
 	if err != nil {
 		log.Printf(err.Error())
 		return err
@@ -30,7 +31,8 @@ func (am *Auth) SignUp(req models.User) error {
 
 var SecretKey = []byte("my-secret-key")
 
-func (am *Auth) LoginJWT(req models.LoginRequest) (string, error) {
+func (am *Auth) LoginJWT(ctx context.Context,req models.LoginRequest) (string, error) {
+	err:= am.userRepo.Check(ctx,req)
 	claimsMap := jwt.MapClaims{
 		"email": req.Email,
 		"role":  req.Role,

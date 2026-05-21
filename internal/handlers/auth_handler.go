@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"context"
 	"crud-auth-go/internal/models"
 	"crud-auth-go/internal/service"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,6 +21,8 @@ func NewAuthHandler(svc *service.Auth) *AuthHandler {
 }
 
 func (ah *AuthHandler) Login(c *gin.Context) {
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second) // 5 seconds is safer than 5 milliseconds
+	defer cancel()
 	var req models.LoginRequest
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
@@ -27,7 +31,7 @@ func (ah *AuthHandler) Login(c *gin.Context) {
 		})
 		return
 	}
-	token, err := ah.authsvc.LoginJWT(req)
+	token, err := ah.authsvc.LoginJWT(ctx, req)
 	if err != nil {
 		c.JSON(400, gin.H{
 			"error": "Token Creation Error",
@@ -40,6 +44,10 @@ func (ah *AuthHandler) Login(c *gin.Context) {
 }
 
 func (ah *AuthHandler) SignUp(c *gin.Context) {
+	// Idiomatic Go: derive the context from the incoming HTTP request.
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second) // 5 seconds is safer than 5 milliseconds
+	defer cancel()
+
 	var req models.User
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
@@ -48,14 +56,15 @@ func (ah *AuthHandler) SignUp(c *gin.Context) {
 		})
 		return
 	}
-	err = ah.authsvc.SignUp(req)
+
+	err = ah.authsvc.SignUp(ctx, req)
 	if err != nil {
 		c.JSON(400, gin.H{
-			"error": "DB Problem",
+			"error": err.Error(),
 		})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{
+	c.JSON(http.StatusCreated, gin.H{
 		"message": "User Saved",
 	})
 
